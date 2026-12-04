@@ -10,6 +10,7 @@ let journalToRemove;
 let scanDraft = [];
 let ocrLibrary;
 let scanning = false;
+let scanGrid = false;
 
 function requiredText(value, limit) {
   const text = textValue(value, limit).trim();
@@ -37,6 +38,8 @@ function normalizeRace(race) {
     start: race.start, end: race.end,
     location: textValue(race.location, 100).trim(), trail: textValue(race.trail, 100).trim(),
     bike: textValue(race.bike, 100).trim(),
+    category: categoryById.has(race.category) ? race.category : '',
+    sourceKey: textValue(race.sourceKey ?? '', 100),
     checkDays: reminderDays(race.checkDays), serviceDays: reminderDays(race.serviceDays),
     checked: race.checked === true, serviced: race.serviced === true,
   };
@@ -105,7 +108,8 @@ function raceCard(race, today) {
   const head = node('header', undefined, 'journal-heading');
   const date = node('p', raceDateLabel(race), 'journal-date');
   head.append(date, node('h3', race.name));
-  const metadata = [race.bike, [race.location, race.trail].filter(Boolean).join(' / ')].filter(Boolean);
+  const metadata = [race.category && categoryById.get(race.category)?.label, race.bike,
+    [race.location, race.trail].filter(Boolean).join(' / ')].filter(Boolean);
   if (metadata.length) head.append(node('p', metadata.join(' · '), 'metadata'));
   const tasks = node('ul', undefined, 'race-tasks');
   for (const task of raceTasks(race)) {
@@ -197,8 +201,8 @@ function openRace(race) {
   byId('race-error').textContent = '';
   byId('race-editor-heading').textContent = race ? 'Редактиране на състезание' : 'Ново състезание';
   if (race) {
-    for (const key of ['name', 'start', 'end', 'location', 'trail', 'bike', 'checkDays', 'serviceDays']) {
-      raceForm.elements[key].value = race[key];
+    for (const key of ['name', 'start', 'end', 'location', 'trail', 'bike', 'category', 'checkDays', 'serviceDays']) {
+      raceForm.elements[key].value = race[key] ?? '';
     }
   } else {
     raceForm.elements.start.value = todayDate();
@@ -334,39 +338,80 @@ function importDraft(label, field, value, type = 'text') {
 function parseDraft() {
   const season = byId('scan-year');
   if (!season.reportValidity()) return;
-  scanDraft = parseCalendarPhoto(byId('scan-raw').value, season.value);
+  showDraft(parseCalendarPhoto(byId('scan-raw').value, season.value));
+}
+
+function showDraft(draftRows, grid = false) {
+  scanGrid = grid;
+  scanDraft = draftRows;
   const cards = scanDraft.map((draft, index) => {
     const fields = node('fieldset', undefined, 'fields scan-entry');
     fields.dataset.index = index;
+    fields.dataset.category = draft.category ?? '';
+    const category = categoryById.get(fields.dataset.category);
     const include = node('label', undefined, 'check wide');
     const checkbox = node('input');
     checkbox.type = 'checkbox';
     checkbox.name = 'include';
     checkbox.checked = true;
     include.append(checkbox, node('span', 'Импортирай този запис'));
-    fields.append(node('legend', 'Състезание ' + (index + 1)), include,
+    fields.append(node('legend', grid ? category.label + ' · ' + raceDateLabel(draft) : 'Състезание ' + (index + 1)), include,
       importDraft('Име на състезанието', 'name', draft.name),
-      importDraft('Локация', 'location', ''),
+      importDraft('Локация', 'location', draft.location),
       importDraft('Начална дата', 'start', draft.start, 'date'),
       importDraft('Последен ден (по избор)', 'end', draft.end, 'date'),
       importDraft('Точно трасе', 'trail', ''));
+    if (draft.preview) {
+      if (draft.mixed) fields.append(node('p', 'Клетките съдържат повече от една категория.', 'helper wide'));
+      const preview = node('img', undefined, 'scan-preview wide');
+      preview.src = draft.preview;
+      preview.alt = 'Клетките на състезанието от снимката';
+      fields.append(preview);
+    }
     return fields;
   });
   byId('scan-results').replaceChildren(...cards);
-  byId('save-scanned').disabled = !cards.length;
-  byId('scan-status').textContent = cards.length ? 'Разпознати дати: ' + cards.length + '. Прегледай предложенията.' :
+  const counts = new Map();
+  for (const draft of draftRows) counts.set(draft.category, (counts.get(draft.category) ?? 0) + 1);
+  byId('scan-categories').hidden = !grid || !cards.length;
+  byId('scan-category-list').replaceChildren(...raceCategories.filter(category => grid && counts.has(category.id))
+    .map(category => {
+      const label = node('label', undefined, 'check category-option');
+      const input = node('input');
+      input.type = 'checkbox';
+      input.value = category.id;
+      const swatch = node('span', undefined, 'category-swatch');
+      swatch.dataset.color = category.id;
+      swatch.setAttribute('aria-hidden', 'true');
+      label.append(input, swatch, node('span', category.label + ' (' + counts.get(category.id) + ')'));
+      return label;
+    }));
+  byId('scan-status').textContent = cards.length ? grid ?
+    'Разпознати състезания: ' + cards.length + '. Избери категории. Сравни надписите с изрезките от снимката.' :
+    'Разпознати дати: ' + cards.length + '. Прегледай предложенията.' :
     'Няма разпознати дати. Поправи текста или добави състезание ръчно.';
+  byId('scan-text').hidden = grid;
   byId('scan-text').open = !cards.length;
+  filterScanDraft();
+}
+
+function filterScanDraft() {
+  const enabled = new Set([...byId('scan-category-list').querySelectorAll('input:checked')].map(input => input.value));
+  const cards = [...scanForm.querySelectorAll('.scan-entry')];
+  for (const card of cards) card.hidden = scanGrid && !enabled.has(card.dataset.category);
+  const chosen = cards.filter(card => !card.hidden && card.querySelector('[name=include]').checked).length;
+  byId('scan-count').textContent = cards.length ? 'Избрани за импорт: ' + chosen : '';
+  byId('save-scanned').disabled = scanning || !chosen;
 }
 
 function raceSignature(race) {
-  return JSON.stringify([race.start, race.end || race.start, race.name.toLocaleLowerCase('bg'),
+  return JSON.stringify([race.category, race.start, race.end || race.start, race.name.toLocaleLowerCase('bg'),
     race.location.toLocaleLowerCase('bg'), race.trail.toLocaleLowerCase('bg')]);
 }
 
 scanForm.addEventListener('submit', event => {
   event.preventDefault();
-  const selectedDrafts = [...scanForm.querySelectorAll('.scan-entry')].filter(row => row.querySelector('[name=include]').checked);
+  const selectedDrafts = [...scanForm.querySelectorAll('.scan-entry')].filter(row => !row.hidden && row.querySelector('[name=include]').checked);
   if (!selectedDrafts.length) {
     byId('scan-status').textContent = 'Избери поне едно състезание.';
     return;
@@ -374,15 +419,20 @@ scanForm.addEventListener('submit', event => {
   try {
     const additions = selectedDrafts.map(row => {
       const fields = Object.fromEntries([...row.querySelectorAll('input:not([type=checkbox])')].map(input => [input.name, input.value.trim()]));
-      return normalizeRace({ ...fields, id: crypto.randomUUID(), bike: '', checkDays: 3, serviceDays: 1 });
+      const draft = scanDraft[Number(row.dataset.index)];
+      const sourceKey = scanGrid ? ['grid', draft.category, draft.start, draft.end || draft.start].join(':') : '';
+      return normalizeRace({ ...fields, category: row.dataset.category, sourceKey,
+        id: crypto.randomUUID(), bike: '', checkDays: 3, serviceDays: 1 });
     });
     let count = 0;
     updateWorkspace(workspace => {
       const known = new Set(workspace.races.map(raceSignature));
+      const sources = new Set(workspace.races.map(race => race.sourceKey).filter(Boolean));
       const fresh = additions.filter(race => {
         const signature = raceSignature(race);
-        if (known.has(signature)) return false;
+        if (known.has(signature) || sources.has(race.sourceKey)) return false;
         known.add(signature);
+        if (race.sourceKey) sources.add(race.sourceKey);
         return true;
       });
       count = fresh.length;
@@ -440,6 +490,13 @@ async function scanPhoto(file) {
     return;
   }
   scanning = true;
+  scanDraft = [];
+  byId('scan-results').replaceChildren();
+  byId('scan-category-list').replaceChildren();
+  byId('scan-categories').hidden = true;
+  byId('scan-count').textContent = '';
+  byId('scan-raw').value = '';
+  byId('scan-text').hidden = false;
   byId('scan-file').disabled = true;
   byId('scan-parse').disabled = true;
   byId('save-scanned').disabled = true;
@@ -458,6 +515,11 @@ async function scanPhoto(file) {
       },
     });
     await worker.setParameters({ tessedit_pageseg_mode: ocr.PSM.SPARSE_TEXT });
+    const calendar = await readGridCalendar(image, worker, byId('scan-year').value, message => { status.textContent = message; });
+    if (calendar.rows.length) {
+      showDraft(calendar.rows, true);
+      return;
+    }
     const { data } = await worker.recognize(image);
     byId('scan-raw').value = data.text;
     parseDraft();
@@ -467,7 +529,7 @@ async function scanPhoto(file) {
     scanning = false;
     byId('scan-file').disabled = false;
     byId('scan-parse').disabled = false;
-    byId('save-scanned').disabled = scanDraft.length === 0;
+    filterScanDraft();
     if (worker) await worker.terminate().catch(() => {});
   }
 }
@@ -481,6 +543,14 @@ byId('export-calendar').addEventListener('click', exportRaceCalendar);
 byId('scan-year').value = todayDate().slice(0, 4);
 byId('scan-calendar').addEventListener('click', () => byId('scan-editor').showModal());
 byId('scan-parse').addEventListener('click', parseDraft);
+byId('scan-category-list').addEventListener('change', filterScanDraft);
+byId('scan-results').addEventListener('change', filterScanDraft);
+for (const [id, checked] of [['scan-select-all', true], ['scan-select-none', false]]) {
+  byId(id).addEventListener('click', () => {
+    for (const input of byId('scan-category-list').querySelectorAll('input')) input.checked = checked;
+    filterScanDraft();
+  });
+}
 byId('scan-year').addEventListener('change', () => {
   if (byId('scan-raw').value.trim() && !scanning) parseDraft();
 });
@@ -491,4 +561,5 @@ byId('scan-file').addEventListener('change', event => {
 });
 window.addEventListener('journalchange', renderJournal);
 window.addEventListener('focus', renderJournal);
+byId('race-category').replaceChildren(...raceCategories.map(category => new Option(category.label, category.id)));
 renderJournal();

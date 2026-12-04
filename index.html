@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./app.css">
   <script defer src="./app.js"></script>
   <script defer src="./race-dates.js"></script>
+  <script defer src="./grid-calendar.js"></script>
   <script defer src="./journal.js"></script>
 </head>
 <body>
@@ -141,6 +142,7 @@
         <label>Локация<input name="location" maxlength="100" placeholder="Напр. Боровец"></label>
         <label>Точно трасе<input name="trail" maxlength="100" placeholder="Напр. Scary Movie"></label>
         <label class="wide">Колело<input name="bike" maxlength="100" list="known-bikes"></label>
+        <label class="wide">Категория<select name="category" id="race-category"></select></label>
         <label>Преглед (дни преди)<input type="number" name="checkDays" min="1" max="60" value="3" required></label>
         <label>Сервиз (дни след)<input type="number" name="serviceDays" min="1" max="60" value="1" required></label>
         <p class="form-error wide" id="race-error" role="status"></p>
@@ -165,18 +167,26 @@
   <dialog id="scan-editor" aria-labelledby="scan-editor-heading">
     <header class="dialog-head"><h2 id="scan-editor-heading">Календар от снимка</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
     <div class="form-body">
-      <p class="helper">Избери снимка с четливи дати. Прегледай предложенията и поправи неточностите преди запис.</p>
+      <p class="helper">За цветна решетка качи цялата снимка с месеците и легендата. После избери категориите и прегледай датите.</p>
       <div class="fields scan-fields">
         <label>Година за дати без година<input type="number" id="scan-year" min="1900" max="2199" inputmode="numeric" required></label>
         <label>Снимка на календара<input id="scan-file" type="file" accept="image/*"></label>
       </div>
       <p class="helper" role="status" id="scan-status"></p>
+      <fieldset id="scan-categories" hidden>
+        <legend>Категории за импорт</legend>
+        <div id="scan-category-list"></div>
+        <div class="actions">
+          <button class="secondary" id="scan-select-all" type="button">Всички категории</button>
+          <button class="secondary" id="scan-select-none" type="button">Изчисти</button>
+        </div>
+      </fieldset>
       <details id="scan-text">
         <summary>Разпознат текст</summary>
         <label>Поправи текста при нужда<textarea id="scan-raw" rows="5"></textarea></label>
         <button class="secondary" id="scan-parse" type="button">Извлечи датите от текста</button>
       </details>
-      <form id="scan-form"><div id="scan-results"></div></form>
+      <form id="scan-form"><p class="helper" id="scan-count" aria-live="polite"></p><div id="scan-results"></div></form>
     </div>
     <footer class="dialog-foot"><button class="secondary" type="button" data-close>Затвори</button><button class="primary" id="save-scanned" type="submit" form="scan-form" disabled>Добави избраните</button></footer>
   </dialog>

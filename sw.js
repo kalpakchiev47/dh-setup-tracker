@@ -1,11 +1,11 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'dh-setup-shell:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v3';
+const cacheName = cachePrefix + 'v4';
 const ocrCache = cachePrefix + 'ocr-7';
 const home = new URL('./', scope).href;
 const index = new URL('./index.html', scope).pathname;
 const assets = [
-  './', './app.css', './app.js', './race-dates.js', './journal.js', './manifest.webmanifest',
+  './', './app.css', './app.js', './race-dates.js', './grid-calendar.js', './journal.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
 ].map(file => new URL(file, scope).href);
 const ocrAssets = ['ocr-main.js', 'ocr-worker.js', 'ocr-core.wasm.js', 'bul.traineddata.gz', 'eng.traineddata.gz']

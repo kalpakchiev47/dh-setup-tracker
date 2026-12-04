@@ -123,6 +123,20 @@ tbody tr:last-child > * { border-bottom: 0; }
 #scan-text summary { cursor: pointer; font-weight: 700; min-height: 44px; padding-top: .55rem; }
 #scan-text button { margin-top: .5rem; }
 .scan-entry .check { display: inline-flex; cursor: pointer; align-items: center; }
+#scan-category-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); margin-bottom: .45rem; }
+.category-option { font-weight: 650; }
+.category-swatch { flex: 0 0 14px; height: 14px; border: 1px solid #252b25; background: #e3e5e3; }
+.category-swatch[data-color=dh] { background: #f20a0a; }
+.category-swatch[data-color=dh-kids] { background: #ca39ed; }
+.category-swatch[data-color=enduro] { background: #1616e7; }
+.category-swatch[data-color=pump-track] { background: repeating-linear-gradient(35deg,#f4c92a 0 4px,#171917 4px 8px); }
+.category-swatch[data-color=dirt-jump] { background: #23e015; }
+.category-swatch[data-color=bmx] { background: #a15a46; }
+.category-swatch[data-color=dh-balkan] { background: #b3d015; }
+.category-swatch[data-color=dh-regional] { background: #b9ebbe; }
+.category-swatch[data-color=dh-rookies] { background: #8198cc; }
+.category-swatch[data-color=dh-ixs] { background: #f9b9bf; }
+.scan-preview { max-width: 100%; max-height: 74px; object-fit: contain; object-position: left; }
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 32px); }
   .top-inner { min-height: 61px; }
