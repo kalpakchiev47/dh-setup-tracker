@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="Записвай, дублирай и сравнявай настройките на окачването за спускане.">
+  <title>DH Setup Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./app.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="wordmark" href="./" aria-label="DH Setup Tracker, начало">
+        <img src="./icon-192.png" alt="" width="36" height="36">
+        <span>DH Setup Tracker</span>
+      </a>
+      <span class="offline" id="offline-state" hidden><span></span> Офлайн готово</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-content">
+        <h1>Настройки на окачването</h1>
+        <p>Дневник за вилката и задния амортисьор.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="primary" id="new-setup" type="button"><span aria-hidden="true">＋</span> Нова настройка</button>
+      </div>
+    </section>
+    <section class="workspace" aria-labelledby="setups-heading">
+      <header class="section-head">
+        <div class="section-title"><h2 id="setups-heading">Запазени настройки</h2><span class="count" id="count">0</span></div>
+        <button class="secondary" id="jump-backup" type="button">Резервно копие</button>
+      </header>
+      <div id="setup-list" class="setup-list"></div>
+      <div id="compare-bar" class="compare-bar" hidden>
+        <p id="compare-summary"></p>
+        <div class="actions">
+          <button class="secondary" id="clear-compare" type="button">Изчисти</button>
+          <button class="primary" id="compare" type="button" disabled>Сравни</button>
+        </div>
+      </div>
+    </section>
+    <section class="backup" id="backup" tabindex="-1" aria-labelledby="backup-heading">
+      <div><h2 id="backup-heading">Резервно копие</h2><p>Записите остават на това устройство. Можеш да ги прехвърлиш с JSON файл.</p></div>
+      <div class="actions">
+        <button class="secondary" id="import" type="button">Импорт</button>
+        <button class="secondary" id="export" type="button">Експорт</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <div class="notice" role="status" id="notice"></div>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-heading">
+    <form id="setup-form">
+      <header class="dialog-head"><h2 id="editor-heading">Нова настройка</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
+      <div class="form-body">
+        <div class="fields">
+          <label class="wide">Име <span class="required">*</span><input name="name" maxlength="80" required placeholder="Напр. Базова настройка" autofocus></label>
+          <label>Велосипед<input name="bike" maxlength="100" placeholder="Марка и модел"></label>
+          <label>Трасе<input name="trail" maxlength="100" placeholder="Име на трасето"></label>
+        </div>
+        <div id="suspension-fields"></div>
+        <label>Бележки<textarea name="notes" rows="3" maxlength="2000" placeholder="Усещане, терен или какво да пробваш следващия път"></textarea></label>
+        <p class="form-error" id="form-error" role="status"></p>
+      </div>
+      <footer class="dialog-foot"><button class="secondary" type="button" data-close>Отказ</button><button class="primary" type="submit">Запази</button></footer>
+    </form>
+  </dialog>
+  <dialog id="comparison" aria-labelledby="comparison-heading">
+    <header class="dialog-head"><h2 id="comparison-heading">Сравнение</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
+    <div id="comparison-body" class="comparison-body"></div>
+    <footer class="dialog-foot"><button class="secondary" type="button" data-close>Готово</button></footer>
+  </dialog>
+  <dialog id="remove-dialog" aria-labelledby="remove-heading">
+    <form method="dialog">
+      <header class="dialog-head"><h2 id="remove-heading">Изтриване на настройка</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
+      <p class="form-body" id="remove-message"></p>
+      <footer class="dialog-foot"><button class="secondary" value="cancel" autofocus>Отказ</button><button class="danger" value="delete">Изтрий</button></footer>
+    </form>
+  </dialog>
+</body>
+</html>
