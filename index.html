@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f5f0">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Записвай, дублирай и сравнявай настройките на окачването за спускане.">
   <title>DH Setup Tracker</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -11,6 +11,8 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./app.css">
   <script defer src="./app.js"></script>
+  <script defer src="./race-dates.js"></script>
+  <script defer src="./journal.js"></script>
 </head>
 <body>
   <header class="top">
@@ -23,6 +25,12 @@
     </div>
   </header>
   <main class="wrap">
+    <nav class="sections" aria-label="Раздели">
+      <button type="button" aria-pressed="true" aria-controls="setups-view">Настройки</button>
+      <button type="button" aria-pressed="false" aria-controls="races-view">Календар</button>
+      <button type="button" aria-pressed="false" aria-controls="issues-view">Проблеми</button>
+    </nav>
+    <div id="setups-view">
     <section class="hero">
       <div class="hero-content">
         <h1>Настройки на окачването</h1>
@@ -54,6 +62,43 @@
         <input id="import-file" type="file" accept=".json,application/json" hidden>
       </div>
     </section>
+    </div>
+    <div id="races-view" hidden>
+      <section class="hero">
+        <div class="hero-content">
+          <h1>Календар</h1>
+        </div>
+        <div class="hero-actions actions">
+          <button class="secondary" id="scan-calendar" type="button">От снимка</button>
+          <button class="primary" id="new-race" type="button">Добави ръчно</button>
+        </div>
+      </section>
+      <section class="workspace" aria-labelledby="races-heading">
+        <header class="section-head calendar-head">
+          <h2 id="races-heading">Състезания</h2>
+          <button class="secondary" id="export-calendar" type="button">Експорт за календар (.ics)</button>
+        </header>
+        <p class="helper">Импортирай .ics в календара си за известия при затворено приложение.</p>
+        <div id="race-list" class="journal-list"></div>
+      </section>
+    </div>
+    <div id="issues-view" hidden>
+      <section class="hero">
+        <div class="hero-content">
+          <h1>Проблеми по колелото</h1>
+          <p>Записвай какво има за проверка и как е отстранено.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="primary" id="new-issue" type="button">Нов проблем</button>
+        </div>
+      </section>
+      <section class="workspace" aria-labelledby="issues-heading">
+        <header class="section-head"><h2 id="issues-heading">Дневник</h2>
+          <label class="filter-label">Покажи <select id="issue-filter"><option value="open">Отворени</option><option value="resolved">Отстранени</option><option value="all">Всички</option></select></label>
+        </header>
+        <div id="issue-list" class="journal-list"></div>
+      </section>
+    </div>
     <div class="notice" role="status" id="notice"></div>
   </main>
   <dialog id="editor" aria-labelledby="editor-heading">
@@ -62,8 +107,10 @@
       <div class="form-body">
         <div class="fields">
           <label class="wide">Име <span class="required">*</span><input name="name" maxlength="80" required placeholder="Напр. Базова настройка" autofocus></label>
-          <label>Велосипед<input name="bike" maxlength="100" placeholder="Марка и модел"></label>
-          <label>Трасе<input name="trail" maxlength="100" placeholder="Име на трасето"></label>
+          <label class="wide">Колело<input name="bike" maxlength="100" list="known-bikes" placeholder="Марка и модел"></label>
+          <label>Локация<input name="location" maxlength="100" placeholder="Напр. Боровец"></label>
+          <label>Точно трасе<input name="trail" maxlength="100" placeholder="Напр. Scary Movie"></label>
+          <label class="wide">Свързано състезание<select name="raceId" id="setup-race"></select></label>
         </div>
         <div id="suspension-fields"></div>
         <label>Бележки<textarea name="notes" rows="3" maxlength="2000" placeholder="Усещане, терен или какво да пробваш следващия път"></textarea></label>
@@ -84,5 +131,62 @@
       <footer class="dialog-foot"><button class="secondary" value="cancel" autofocus>Отказ</button><button class="danger" value="delete">Изтрий</button></footer>
     </form>
   </dialog>
+  <dialog id="race-editor" aria-labelledby="race-editor-heading">
+    <form id="race-form">
+      <header class="dialog-head"><h2 id="race-editor-heading">Ново състезание</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
+      <div class="form-body fields">
+        <label class="wide">Име на състезанието <span class="required">*</span><input name="name" maxlength="100" required placeholder="Напр. Borovets DH 2026" autofocus></label>
+        <label>Начална дата <span class="required">*</span><input type="date" name="start" min="1900-01-01" max="2199-12-31" required></label>
+        <label>Последен ден (по избор)<input type="date" name="end" min="1900-01-01" max="2199-12-31"></label>
+        <label>Локация<input name="location" maxlength="100" placeholder="Напр. Боровец"></label>
+        <label>Точно трасе<input name="trail" maxlength="100" placeholder="Напр. Scary Movie"></label>
+        <label class="wide">Колело<input name="bike" maxlength="100" list="known-bikes"></label>
+        <label>Преглед (дни преди)<input type="number" name="checkDays" min="1" max="60" value="3" required></label>
+        <label>Сервиз (дни след)<input type="number" name="serviceDays" min="1" max="60" value="1" required></label>
+        <p class="form-error wide" id="race-error" role="status"></p>
+      </div>
+      <footer class="dialog-foot"><button class="secondary" type="button" data-close>Отказ</button><button class="primary" type="submit">Запази</button></footer>
+    </form>
+  </dialog>
+  <dialog id="issue-editor" aria-labelledby="issue-editor-heading">
+    <form id="issue-form">
+      <header class="dialog-head"><h2 id="issue-editor-heading">Нов проблем</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
+      <div class="form-body fields">
+        <label class="wide">Проблем <span class="required">*</span><input name="name" maxlength="100" required placeholder="Напр. Луфт в задната главина" autofocus></label>
+        <label>Колело <span class="required">*</span><input name="bike" maxlength="100" list="known-bikes" required></label>
+        <label>Дата <span class="required">*</span><input type="date" name="date" min="1900-01-01" max="2199-12-31" required></label>
+        <label class="wide">Симптоми и ремонт<textarea name="notes" rows="4" maxlength="2000"></textarea></label>
+        <label class="wide">Състояние<select name="status"><option value="open">Отворен</option><option value="resolved">Отстранен</option></select></label>
+        <p class="form-error wide" id="issue-error" role="status"></p>
+      </div>
+      <footer class="dialog-foot"><button class="secondary" type="button" data-close>Отказ</button><button class="primary" type="submit">Запази</button></footer>
+    </form>
+  </dialog>
+  <dialog id="scan-editor" aria-labelledby="scan-editor-heading">
+    <header class="dialog-head"><h2 id="scan-editor-heading">Календар от снимка</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
+    <div class="form-body">
+      <p class="helper">Избери снимка с четливи дати. Прегледай предложенията и поправи неточностите преди запис.</p>
+      <div class="fields scan-fields">
+        <label>Година за дати без година<input type="number" id="scan-year" min="1900" max="2199" inputmode="numeric" required></label>
+        <label>Снимка на календара<input id="scan-file" type="file" accept="image/*"></label>
+      </div>
+      <p class="helper" role="status" id="scan-status"></p>
+      <details id="scan-text">
+        <summary>Разпознат текст</summary>
+        <label>Поправи текста при нужда<textarea id="scan-raw" rows="5"></textarea></label>
+        <button class="secondary" id="scan-parse" type="button">Извлечи датите от текста</button>
+      </details>
+      <form id="scan-form"><div id="scan-results"></div></form>
+    </div>
+    <footer class="dialog-foot"><button class="secondary" type="button" data-close>Затвори</button><button class="primary" id="save-scanned" type="submit" form="scan-form" disabled>Добави избраните</button></footer>
+  </dialog>
+  <dialog id="journal-remove" aria-labelledby="journal-remove-title">
+    <form method="dialog">
+      <header class="dialog-head"><h2 id="journal-remove-title">Изтриване на запис</h2><button class="close" type="button" data-close aria-label="Затвори">×</button></header>
+      <p class="form-body" id="journal-remove-message"></p>
+      <footer class="dialog-foot"><button class="secondary" value="cancel" autofocus>Отказ</button><button class="danger" value="delete">Изтрий</button></footer>
+    </form>
+  </dialog>
+  <datalist id="known-bikes"></datalist>
 </body>
 </html>

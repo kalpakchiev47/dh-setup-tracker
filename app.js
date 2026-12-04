@@ -2,6 +2,7 @@
 
 const byId = id => document.getElementById(id);
 const storageKey = 'dh-setup-tracker.records.v1';
+const workspaceKey = 'dh-setup-tracker.workspace.v2';
 const backupFormat = 'dh-setup-tracker';
 const groups = [
   { key: 'fork', label: 'Вилка' },
@@ -20,7 +21,7 @@ const suspensionFields = [
   { key: 'highCompression', label: 'Бърза компресия HSC (клика)', max: 99, step: 1 },
   { key: 'tokens', label: 'Токени (брой)', max: 30, step: 1 },
 ];
-const identityFields = { name: 80, bike: 100, trail: 100, notes: 2000 };
+const identityFields = { name: 80, bike: 100, location: 100, trail: 100, raceId: 100, notes: 2000 };
 const maxRecords = 5000;
 const selected = new Set();
 const editDialog = byId('editor');
@@ -88,14 +89,28 @@ function normalizeRecords(items) {
 }
 
 function readRecords() {
-  return normalizeRecords(JSON.parse(localStorage.getItem(storageKey) ?? '[]'));
+  return readWorkspace().records;
+}
+
+function readWorkspace() {
+  const saved = localStorage.getItem(workspaceKey);
+  const data = saved ? JSON.parse(saved) : { records: JSON.parse(localStorage.getItem(storageKey) ?? '[]'), races: [], issues: [] };
+  return { records: normalizeRecords(data.records), races: data.races, issues: data.issues };
+}
+
+function updateWorkspace(change) {
+  const updated = change(readWorkspace());
+  updated.records = normalizeRecords(updated.records);
+  if (typeof normalizeJournal === 'function') updated.races = normalizeJournal(updated.races, normalizeRace);
+  if (typeof normalizeJournal === 'function') updated.issues = normalizeJournal(updated.issues, normalizeIssue);
+  localStorage.setItem(workspaceKey, JSON.stringify(updated));
+  records = updated.records;
+  render();
+  window.dispatchEvent(new Event('journalchange'));
 }
 
 function updateRecords(change) {
-  const updated = normalizeRecords(change(readRecords()));
-  localStorage.setItem(storageKey, JSON.stringify(updated));
-  records = updated;
-  render();
+  updateWorkspace(workspace => ({ ...workspace, records: change(workspace.records) }));
 }
 
 function notify(message) {
@@ -122,7 +137,8 @@ function makeCard(record) {
   const card = node('article', undefined, 'setup');
   card.classList.toggle('selected', selected.has(record.id));
   const header = node('header');
-  const metadata = [record.bike, record.trail, dateFormat.format(new Date(record.updatedAt))];
+  const course = [record.location, record.trail].filter(Boolean).join(' / ');
+  const metadata = [record.bike, course, dateFormat.format(new Date(record.updatedAt))];
   header.append(node('h3', record.name), node('p', metadata.filter(Boolean).join(' · '), 'metadata'));
   const readings = node('dl', undefined, 'metrics');
   for (const { key, label } of groups) {
@@ -219,6 +235,7 @@ function openEditor(record, duplicate = false) {
       for (const field of suspensionFields) form.elements[key + '-' + field.key].value = record[key][field.key];
     }
   }
+  if (!form.elements.raceId.value) form.elements.raceId.value = '';
   if (duplicate) form.elements.name.value = record.name.slice(0, 71) + ' (копие)';
   editDialog.showModal();
   byId('editor-heading').scrollIntoView({ block: 'nearest' });
@@ -275,8 +292,9 @@ function compareRecords() {
       differences += 1;
     }
   }
-  addRow('Велосипед', 'bike');
-  addRow('Трасе', 'trail');
+  addRow('Колело', 'bike');
+  addRow('Локация', 'location');
+  addRow('Точно трасе', 'trail');
   for (const group of groups) {
     const heading = node('th', group.label);
     heading.colSpan = 3;
@@ -293,16 +311,46 @@ function compareRecords() {
   byId('comparison').showModal();
 }
 
-function downloadBackup() {
-  const backup = { format: backupFormat, version: 1, exportedAt: new Date().toISOString(), records };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+function downloadFile(content, type, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = node('a');
   link.href = url;
-  link.download = 'dh-setup-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function downloadBackup() {
+  try {
+    const backup = { format: backupFormat, version: 2, exportedAt: new Date().toISOString(), ...readWorkspace() };
+    downloadFile(JSON.stringify(backup, null, 2), 'application/json',
+      'dh-setup-backup-' + new Date().toISOString().slice(0, 10) + '.json');
+  } catch {
+    notify('Резервното копие не можа да се създаде.');
+  }
+}
+
+function mergeBackup(items, additions, remap) {
+  const byIdentifier = new Map(items.map(item => [item.id, item]));
+  const signature = ({ id, ...fields }) => JSON.stringify(fields);
+  const byContent = new Map(items.map(item => [signature(item), item.id]));
+  let added = 0;
+  for (const item of additions) {
+    const version = signature(item);
+    const knownId = byContent.get(version);
+    if (knownId) {
+      remap?.set(item.id, knownId);
+      continue;
+    }
+    const id = byIdentifier.has(item.id) ? crypto.randomUUID() : item.id;
+    byIdentifier.set(id, { ...item, id });
+    byContent.set(version, id);
+    remap?.set(item.id, id);
+    added += 1;
+  }
+  return { items: [...byIdentifier.values()], added };
 }
 
 async function importBackup(file) {
@@ -310,30 +358,29 @@ async function importBackup(file) {
   try {
     if (file.size > 12_000_000) throw new Error('File too large');
     const data = JSON.parse(await file.text());
-    if (data?.format !== backupFormat || data.version !== 1) throw new Error('Unknown backup');
-    imported = normalizeRecords(data.records);
+    if (data?.format !== backupFormat || ![1, 2].includes(data.version)) throw new Error('Unknown backup');
+    imported = {
+      records: normalizeRecords(data.records),
+      races: data.version === 2 ? normalizeJournal(data.races, normalizeRace) : [],
+      issues: data.version === 2 ? normalizeJournal(data.issues, normalizeIssue) : [],
+    };
   } catch {
     notify('Файлът не е валидно резервно копие на DH Setup Tracker.');
     return;
   }
   let added = 0;
   try {
-    updateRecords(items => {
-      const byId = new Map(items.map(item => [item.id, item]));
-      const knownVersions = new Set(items.map(item => JSON.stringify([item.name, item.updatedAt, item.bike,
-        item.trail, item.notes, item.fork, item.shock])));
-      for (const item of imported) {
-        const version = JSON.stringify([item.name, item.updatedAt, item.bike, item.trail, item.notes, item.fork, item.shock]);
-        const existing = byId.get(item.id);
-        if (existing && knownVersions.has(version)) continue;
-        const id = existing ? crypto.randomUUID() : item.id;
-        byId.set(id, { ...item, id });
-        knownVersions.add(version);
-        added += 1;
-      }
-      return [...byId.values()];
+    updateWorkspace(workspace => {
+      const links = new Map();
+      const races = mergeBackup(workspace.races, imported.races, links);
+      const issues = mergeBackup(workspace.issues, imported.issues);
+      const setups = mergeBackup(workspace.records, imported.records.map(record => ({
+        ...record, raceId: links.get(record.raceId) ?? record.raceId,
+      })));
+      added = races.added + issues.added + setups.added;
+      return { records: setups.items, races: races.items, issues: issues.items };
     });
-    notify(added ? 'Добавени настройки: ' + added + '.' : 'Всички настройки от файла вече са запазени.');
+    notify(added ? 'Добавени записи: ' + added + '.' : 'Всички записи от файла вече са запазени.');
   } catch {
     notify('Импортът не бе запазен. Провери свободното място и достъпа до локалните данни.');
   }
@@ -374,10 +421,11 @@ removeDialog.addEventListener('close', () => {
   }
 });
 window.addEventListener('storage', event => {
-  if (event.key !== storageKey && event.key !== null) return;
+  if (event.key !== storageKey && event.key !== workspaceKey && event.key !== null) return;
   try {
     records = readRecords();
     render();
+    window.dispatchEvent(new Event('journalchange'));
   } catch {
     notify('Локалните записи са недостъпни.');
   }

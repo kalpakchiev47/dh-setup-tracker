@@ -1,12 +1,15 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'dh-setup-shell:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v2';
+const cacheName = cachePrefix + 'v3';
+const ocrCache = cachePrefix + 'ocr-7';
 const home = new URL('./', scope).href;
 const index = new URL('./index.html', scope).pathname;
 const assets = [
-  './', './app.css', './app.js', './manifest.webmanifest',
+  './', './app.css', './app.js', './race-dates.js', './journal.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
 ].map(file => new URL(file, scope).href);
+const ocrAssets = ['ocr-main.js', 'ocr-worker.js', 'ocr-core.wasm.js', 'bul.traineddata.gz', 'eng.traineddata.gz']
+  .map(file => new URL(file, scope).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -19,7 +22,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const obsolete = keys.filter(key => key.startsWith(cachePrefix) && key !== cacheName);
+    const obsolete = keys.filter(key => key.startsWith(cachePrefix) && key !== cacheName && key !== ocrCache);
     if (scope.pathname === '/' && keys.includes('dh-setup-shell-v1')) obsolete.push('dh-setup-shell-v1');
     await Promise.all(obsolete.map(key => caches.delete(key)));
     await self.clients.claim();
@@ -35,5 +38,14 @@ self.addEventListener('fetch', event => {
   } else if (assets.includes(url.href)) {
     event.respondWith(caches.open(cacheName).then(cache => cache.match(event.request))
       .then(saved => saved || fetch(event.request)));
+  } else if (ocrAssets.includes(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(ocrCache);
+      const saved = await cache.match(event.request);
+      if (saved) return saved;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(event.request, response.clone()).catch(() => {});
+      return response;
+    })());
   }
 });
