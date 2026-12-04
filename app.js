@@ -5,21 +5,21 @@ const storageKey = 'dh-setup-tracker.records.v1';
 const workspaceKey = 'dh-setup-tracker.workspace.v2';
 const backupFormat = 'dh-setup-tracker';
 const groups = [
-  { key: 'fork', label: 'Вилка' },
-  { key: 'shock', label: 'Заден амортисьор' },
+  { key: 'fork', label: t('Вилка') },
+  { key: 'shock', label: t('Заден амортисьор') },
 ];
 const suspensionFields = [
-  { key: 'model', label: 'Модел', length: 100 },
-  { key: 'pressure', label: 'Налягане (psi)', max: 1000, step: 0.1 },
-  { key: 'spring', label: 'Пружина (lb/in)', max: 2000, step: 1 },
-  { key: 'sag', label: 'Sag (%)', max: 100, step: 0.1 },
-  { key: 'rebound', label: 'Отскок (клика)', max: 99, step: 1 },
-  { key: 'lowRebound', label: 'Бавен отскок LSR (клика)', max: 99, step: 1 },
-  { key: 'highRebound', label: 'Бърз отскок HSR (клика)', max: 99, step: 1 },
-  { key: 'compression', label: 'Компресия (клика)', max: 99, step: 1 },
-  { key: 'lowCompression', label: 'Бавна компресия LSC (клика)', max: 99, step: 1 },
-  { key: 'highCompression', label: 'Бърза компресия HSC (клика)', max: 99, step: 1 },
-  { key: 'tokens', label: 'Токени (брой)', max: 30, step: 1 },
+  { key: 'model', label: t('Модел'), length: 100 },
+  { key: 'pressure', label: t('Налягане (psi)'), max: 1000, step: 0.1 },
+  { key: 'spring', label: t('Пружина (lb/in)'), max: 2000, step: 1 },
+  { key: 'sag', label: t('Провисване (sag, %)'), max: 100, step: 0.1 },
+  { key: 'rebound', label: t('Отскок (клика)'), max: 99, step: 1 },
+  { key: 'lowRebound', label: t('Бавен отскок LSR (клика)'), max: 99, step: 1 },
+  { key: 'highRebound', label: t('Бърз отскок HSR (клика)'), max: 99, step: 1 },
+  { key: 'compression', label: t('Компресия (клика)'), max: 99, step: 1 },
+  { key: 'lowCompression', label: t('Бавна компресия LSC (клика)'), max: 99, step: 1 },
+  { key: 'highCompression', label: t('Бърза компресия HSC (клика)'), max: 99, step: 1 },
+  { key: 'tokens', label: t('Токени (брой)'), max: 30, step: 1 },
 ];
 const identityFields = { name: 80, bike: 100, location: 100, trail: 100, raceId: 100, notes: 2000 };
 const maxRecords = 5000;
@@ -27,7 +27,7 @@ const selected = new Set();
 const editDialog = byId('editor');
 const form = byId('setup-form');
 const removeDialog = byId('remove-dialog');
-const dateFormat = new Intl.DateTimeFormat('bg-BG', { dateStyle: 'medium' });
+const dateFormat = new Intl.DateTimeFormat(localeTag, { dateStyle: 'medium' });
 let noticeTimer;
 let records = [];
 let editingId;
@@ -151,11 +151,11 @@ function makeCard(record) {
   const checkbox = node('input');
   checkbox.type = 'checkbox';
   checkbox.checked = selected.has(record.id);
-  checkbox.setAttribute('aria-label', 'Сравни ' + record.name);
+  checkbox.setAttribute('aria-label', t('Сравни ') + record.name);
   checkbox.addEventListener('change', () => {
     if (checkbox.checked && selected.size === 2) {
       checkbox.checked = false;
-      notify('Можеш да сравниш две настройки.');
+      notify(t('Можеш да сравниш две настройки.'));
       return;
     }
     if (checkbox.checked) selected.add(record.id);
@@ -163,12 +163,12 @@ function makeCard(record) {
     card.classList.toggle('selected', checkbox.checked);
     renderCompareBar();
   });
-  label.append(checkbox, node('span', 'Сравни'));
-  controls.append(label, action('Редактирай', () => openEditor(record)),
-    action('Дублирай', () => openEditor(record, true)), action('Изтрий', () => {
+  label.append(checkbox, node('span', t('Сравни')));
+  controls.append(label, action(t('Редактирай'), () => openEditor(record)),
+    action(t('Дублирай'), () => openEditor(record, true)), action(t('Изтрий'), () => {
       removingId = record.id;
       removeDialog.returnValue = 'cancel';
-      byId('remove-message').textContent = 'Да изтрия ли „' + record.name + '“ от това устройство?';
+      byId('remove-message').textContent = t('Да изтрия ли „') + record.name + t('“ от това устройство?');
       removeDialog.showModal();
     }));
   card.append(header, readings, controls);
@@ -177,7 +177,7 @@ function makeCard(record) {
 
 function renderCompareBar() {
   byId('compare-bar').hidden = selected.size === 0;
-  byId('compare-summary').textContent = 'Избрани за сравнение: ' + selected.size + ' от 2';
+  byId('compare-summary').textContent = t('Избрани за сравнение: ') + selected.size + t(' от 2');
   byId('compare').disabled = selected.size !== 2;
 }
 
@@ -192,8 +192,8 @@ function render() {
     list.replaceChildren(...sorted.map(makeCard));
   } else {
     const empty = node('div', undefined, 'empty');
-    empty.append(node('h3', 'Още няма записани настройки'),
-      node('p', 'Създай първата настройка или импортирай резервно копие.'));
+    empty.append(node('h3', t('Още няма записани настройки')),
+      node('p', t('Създай първата настройка или импортирай резервно копие.')));
     list.replaceChildren(empty);
   }
   renderCompareBar();
@@ -226,7 +226,7 @@ function makeFormFields() {
 
 function openEditor(record, duplicate = false) {
   editingId = duplicate ? undefined : record?.id;
-  byId('editor-heading').textContent = duplicate ? 'Дублиране' : record ? 'Редактиране' : 'Нова настройка';
+  byId('editor-heading').textContent = duplicate ? t('Дублиране') : record ? t('Редактиране') : t('Нова настройка');
   form.reset();
   byId('form-error').textContent = '';
   if (record) {
@@ -236,7 +236,7 @@ function openEditor(record, duplicate = false) {
     }
   }
   if (!form.elements.raceId.value) form.elements.raceId.value = '';
-  if (duplicate) form.elements.name.value = record.name.slice(0, 71) + ' (копие)';
+  if (duplicate) form.elements.name.value = record.name.slice(0, 71) + t(' (копие)');
   editDialog.showModal();
   byId('editor-heading').scrollIntoView({ block: 'nearest' });
 }
@@ -248,7 +248,7 @@ form.addEventListener('submit', event => {
   const record = { id, updatedAt: new Date().toISOString() };
   for (const field of Object.keys(identityFields)) record[field] = inputs.get(field).trim();
   if (!record.name) {
-    byId('form-error').textContent = 'Въведи име на настройката.';
+    byId('form-error').textContent = t('Въведи име на настройката.');
     form.elements.name.focus();
     return;
   }
@@ -261,9 +261,9 @@ form.addEventListener('submit', event => {
   try {
     updateRecords(items => [record, ...items.filter(item => item.id !== id)]);
     editDialog.close();
-    notify('Настройката е запазена.');
+    notify(t('Настройката е запазена.'));
   } catch {
-    byId('form-error').textContent = 'Записът не бе запазен. Провери свободното място и достъпа до локалните данни.';
+    byId('form-error').textContent = t('Записът не бе запазен. Провери свободното място и достъпа до локалните данни.');
   }
 });
 
@@ -272,7 +272,7 @@ function compareRecords() {
   if (pair.length !== 2 || pair.some(record => !record)) return;
   const table = node('table');
   const head = table.createTHead().insertRow();
-  for (const title of ['Поле', ...pair.map(record => record.name)]) {
+  for (const title of [t('Поле'), ...pair.map(record => record.name)]) {
     const cell = node('th', title);
     cell.scope = 'col';
     head.append(cell);
@@ -288,13 +288,13 @@ function compareRecords() {
     for (const value of values) row.append(node('td', value || '—'));
     if (values[0] !== values[1]) {
       row.className = 'changed';
-      heading.append(node('span', ' · различно', 'metadata'));
+      heading.append(node('span', t(' · различно'), 'metadata'));
       differences += 1;
     }
   }
-  addRow('Колело', 'bike');
-  addRow('Локация', 'location');
-  addRow('Точно трасе', 'trail');
+  addRow(t('Колело'), 'bike');
+  addRow(t('Локация'), 'location');
+  addRow(t('Точно трасе'), 'trail');
   for (const group of groups) {
     const heading = node('th', group.label);
     heading.colSpan = 3;
@@ -303,11 +303,11 @@ function compareRecords() {
     row.append(heading);
     for (const field of suspensionFields) addRow(field.label, field.key, record => record[group.key][field.key]);
   }
-  addRow('Бележки', 'notes');
+  addRow(t('Бележки'), 'notes');
   const wrapper = node('div', undefined, 'table-wrap');
   wrapper.append(table);
-  byId('comparison-body').replaceChildren(node('p', differences === 0 ? 'Полетата съвпадат.' :
-    differences === 1 ? '1 различно поле.' : differences + ' различни полета.'), wrapper);
+  byId('comparison-body').replaceChildren(node('p', differences === 0 ? t('Полетата съвпадат.') :
+    differences === 1 ? t('1 различно поле.') : differences + t(' различни полета.')), wrapper);
   byId('comparison').showModal();
 }
 
@@ -328,7 +328,7 @@ function downloadBackup() {
     downloadFile(JSON.stringify(backup, null, 2), 'application/json',
       'dh-setup-backup-' + new Date().toISOString().slice(0, 10) + '.json');
   } catch {
-    notify('Резервното копие не можа да се създаде.');
+    notify(t('Резервното копие не можа да се създаде.'));
   }
 }
 
@@ -365,7 +365,7 @@ async function importBackup(file) {
       issues: data.version === 2 ? normalizeJournal(data.issues, normalizeIssue) : [],
     };
   } catch {
-    notify('Файлът не е валидно резервно копие на DH Setup Tracker.');
+    notify(t('Файлът не е валидно резервно копие на Custom DH Tracker.'));
     return;
   }
   let added = 0;
@@ -380,9 +380,9 @@ async function importBackup(file) {
       added = races.added + issues.added + setups.added;
       return { records: setups.items, races: races.items, issues: issues.items };
     });
-    notify(added ? 'Добавени записи: ' + added + '.' : 'Всички записи от файла вече са запазени.');
+    notify(added ? t('Добавени записи: ') + added + '.' : t('Всички записи от файла вече са запазени.'));
   } catch {
-    notify('Импортът не бе запазен. Провери свободното място и достъпа до локалните данни.');
+    notify(t('Импортът не бе запазен. Провери свободното място и достъпа до локалните данни.'));
   }
 }
 
@@ -390,7 +390,7 @@ makeFormFields();
 try {
   records = readRecords();
 } catch {
-  notify('Локалните записи са недостъпни.');
+  notify(t('Локалните записи са недостъпни.'));
 }
 render();
 byId('new-setup').addEventListener('click', () => openEditor());
@@ -415,9 +415,9 @@ removeDialog.addEventListener('close', () => {
   if (removeDialog.returnValue !== 'delete') return;
   try {
     updateRecords(items => items.filter(item => item.id !== removingId));
-    notify('Настройката е изтрита.');
+    notify(t('Настройката е изтрита.'));
   } catch {
-    notify('Промяната не бе запазена.');
+    notify(t('Промяната не бе запазена.'));
   }
 });
 window.addEventListener('storage', event => {
@@ -427,7 +427,7 @@ window.addEventListener('storage', event => {
     render();
     window.dispatchEvent(new Event('journalchange'));
   } catch {
-    notify('Локалните записи са недостъпни.');
+    notify(t('Локалните записи са недостъпни.'));
   }
 });
 
@@ -438,6 +438,6 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', showOfflineReady);
   showOfflineReady();
   navigator.serviceWorker.register('./sw.js').catch(() => {
-    notify('Офлайн режимът не се зареди. Презареди страницата при връзка.');
+    notify(t('Офлайн режимът не се зареди. Презареди страницата при връзка.'));
   });
 }

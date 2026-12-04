@@ -7,3 +7,5 @@ The calendar image reader runs locally in the browser with the following bundled
 - [Tesseract fast language models](https://github.com/tesseract-ocr/tessdata_fast), Apache License 2.0. The bundled Bulgarian and English models come from the [Project Naptha 4.0.0 fast distribution](https://tessdata.projectnaptha.com/4.0.0_fast/).
 
 See the [Apache License 2.0](Apache-2.0.txt). Upstream binaries and language models are distributed unmodified.
+
+The Custom Bike Shop logo and wordmark are supplied by the project owner.

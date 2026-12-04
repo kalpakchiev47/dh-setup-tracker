@@ -86,7 +86,7 @@ function emptyJournal(title, description) {
 
 function requestRemoval(collection, entry) {
   journalToRemove = { collection, id: entry.id };
-  byId('journal-remove-message').textContent = 'Да изтрия ли записа „' + entry.name + '“?';
+  byId('journal-remove-message').textContent = t('Да изтрия ли записа „') + entry.name + t('“?');
   journalRemove.returnValue = 'cancel';
   journalRemove.showModal();
 }
@@ -98,8 +98,8 @@ function raceDateLabel(race) {
 
 function raceTasks(race) {
   return [
-    { key: 'checked', title: 'Преглед на колелото', date: offsetDate(race.start, -race.checkDays), done: race.checked },
-    { key: 'serviced', title: 'Сервиз на окачването', date: offsetDate(race.end || race.start, race.serviceDays), done: race.serviced },
+    { key: 'checked', title: t('Преглед на колелото'), date: offsetDate(race.start, -race.checkDays), done: race.checked },
+    { key: 'serviced', title: t('Сервиз на окачването'), date: offsetDate(race.end || race.start, race.serviceDays), done: race.serviced },
   ];
 }
 
@@ -121,26 +121,26 @@ function raceCard(race, today) {
     label.append(toggle, node('span', task.title));
     const overdue = !task.done && task.date <= today;
     const due = node('span', dateLabel(task.date), overdue ? 'due-date due-now' : 'due-date');
-    if (overdue) due.prepend(node('strong', task.date < today ? 'Просрочен срок · ' : 'Днес · '));
+    if (overdue) due.prepend(node('strong', task.date < today ? t('Просрочен срок · ') : t('Днес · ')));
     toggle.addEventListener('change', () => {
       try {
         const latest = currentItem('races', race.id);
         if (latest) setJournalEntry('races', { ...latest, [task.key]: toggle.checked });
       } catch {
         toggle.checked = task.done;
-        notify('Промяната не бе запазена.');
+        notify(t('Промяната не бе запазена.'));
       }
     });
     row.append(label, due);
     tasks.append(row);
   }
   const controls = node('div', undefined, 'card-actions');
-  controls.append(action('Създай настройка', () => {
+  controls.append(action(t('Създай настройка'), () => {
     selectView(document.querySelector('[aria-controls="setups-view"]'));
     openEditor();
     form.elements.raceId.value = race.id;
     fillSetupFromRace(race);
-  }), action('Редактирай', () => openRace(race)), action('Изтрий', () => requestRemoval('races', race)));
+  }), action(t('Редактирай'), () => openRace(race)), action(t('Изтрий'), () => requestRemoval('races', race)));
   card.append(head, tasks, controls);
   return card;
 }
@@ -149,18 +149,18 @@ function issueCard(issue) {
   const card = node('article', undefined, 'journal-card');
   const head = node('header', undefined, 'journal-heading');
   head.append(node('h3', issue.name), node('p', issue.bike + ' · ' + dateLabel(issue.date), 'metadata'),
-    node('p', issue.status === 'open' ? 'Отворен' : 'Отстранен', issue.status === 'open' ? 'journal-status due-now' : 'journal-status'));
+    node('p', issue.status === 'open' ? t('Отворен') : t('Отстранен'), issue.status === 'open' ? 'journal-status due-now' : 'journal-status'));
   const controls = node('div', undefined, 'card-actions');
   const next = issue.status === 'open' ? 'resolved' : 'open';
-  controls.append(action(next === 'resolved' ? 'Отбележи като отстранен' : 'Отвори отново', () => {
+  controls.append(action(next === 'resolved' ? t('Отбележи като отстранен') : t('Отвори отново'), () => {
     try {
       const latest = currentItem('issues', issue.id);
       if (latest) setJournalEntry('issues', { ...latest, status: next });
-      notify(next === 'resolved' ? 'Проблемът е отбелязан като отстранен.' : 'Проблемът е отворен отново.');
+      notify(next === 'resolved' ? t('Проблемът е отбелязан като отстранен.') : t('Проблемът е отворен отново.'));
     } catch {
-      notify('Промяната не бе запазена.');
+      notify(t('Промяната не бе запазена.'));
     }
-  }), action('Редактирай', () => openIssue(issue)), action('Изтрий', () => requestRemoval('issues', issue)));
+  }), action(t('Редактирай'), () => openIssue(issue)), action(t('Изтрий'), () => requestRemoval('issues', issue)));
   card.append(head);
   if (issue.notes) card.append(node('p', issue.notes, 'issue-notes'));
   card.append(controls);
@@ -171,27 +171,27 @@ function renderJournal() {
   let workspace;
   try { workspace = readWorkspace(); } catch { return; }
   const today = todayDate();
-  const byStart = (a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'bg');
+  const byStart = (a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, localeTag);
   const upcoming = workspace.races.filter(race => (race.end || race.start) >= today).sort(byStart);
   const past = workspace.races.filter(race => (race.end || race.start) < today).sort((a, b) => byStart(b, a));
   const sections = [];
-  if (upcoming.length) sections.push(node('h3', 'Предстоящи', 'journal-group'), ...upcoming.map(race => raceCard(race, today)));
-  if (past.length) sections.push(node('h3', 'Минали', 'journal-group'), ...past.map(race => raceCard(race, today)));
-  if (!sections.length) sections.push(emptyJournal('Още няма състезания', 'Добави състезание ръчно или извлечи датите от снимка.'));
+  if (upcoming.length) sections.push(node('h3', t('Предстоящи'), 'journal-group'), ...upcoming.map(race => raceCard(race, today)));
+  if (past.length) sections.push(node('h3', t('Минали'), 'journal-group'), ...past.map(race => raceCard(race, today)));
+  if (!sections.length) sections.push(emptyJournal(t('Още няма състезания'), t('Добави състезание ръчно или извлечи датите от снимка.')));
   byId('race-list').replaceChildren(...sections);
   byId('export-calendar').disabled = workspace.races.length === 0;
   const selectedStatus = byId('issue-filter').value;
   const visible = workspace.issues.filter(issue => selectedStatus === 'all' || issue.status === selectedStatus)
     .sort((a, b) => b.date.localeCompare(a.date));
   byId('issue-list').replaceChildren(...(visible.length ? visible.map(issueCard) :
-    [emptyJournal('Няма проблеми в този изглед', 'Избери друг филтър или добави нов запис.')]));
+    [emptyJournal(t('Няма проблеми в този изглед'), t('Избери друг филтър или добави нов запис.'))]));
   const raceSelect = byId('setup-race');
   const selectedRace = raceSelect.value;
-  raceSelect.replaceChildren(new Option('Без състезание', ''), ...[...upcoming, ...past]
+  raceSelect.replaceChildren(new Option(t('Без състезание'), ''), ...[...upcoming, ...past]
     .map(race => new Option(race.name + ' · ' + dateLabel(race.start), race.id)));
   raceSelect.value = [...raceSelect.options].some(option => option.value === selectedRace) ? selectedRace : '';
   const bikes = new Set([...workspace.records, ...workspace.races, ...workspace.issues].map(item => item.bike).filter(Boolean));
-  byId('known-bikes').replaceChildren(...Array.from(bikes).sort((a, b) => a.localeCompare(b, 'bg')).map(bike => new Option(bike, bike)));
+  byId('known-bikes').replaceChildren(...Array.from(bikes).sort((a, b) => a.localeCompare(b, localeTag)).map(bike => new Option(bike, bike)));
   byId('export').disabled = !(workspace.records.length || workspace.races.length || workspace.issues.length);
 }
 
@@ -199,7 +199,7 @@ function openRace(race) {
   editingRace = race?.id;
   raceForm.reset();
   byId('race-error').textContent = '';
-  byId('race-editor-heading').textContent = race ? 'Редактиране на състезание' : 'Ново състезание';
+  byId('race-editor-heading').textContent = race ? t('Редактиране на състезание') : t('Ново състезание');
   if (race) {
     for (const key of ['name', 'start', 'end', 'location', 'trail', 'bike', 'category', 'checkDays', 'serviceDays']) {
       raceForm.elements[key].value = race[key] ?? '';
@@ -214,7 +214,7 @@ function openIssue(issue) {
   editingIssue = issue?.id;
   issueForm.reset();
   byId('issue-error').textContent = '';
-  byId('issue-editor-heading').textContent = issue ? 'Редактиране на проблем' : 'Нов проблем';
+  byId('issue-editor-heading').textContent = issue ? t('Редактиране на проблем') : t('Нов проблем');
   if (issue) {
     for (const key of ['name', 'bike', 'date', 'notes', 'status']) issueForm.elements[key].value = issue[key];
   } else {
@@ -252,7 +252,7 @@ function foldCalendarLine(line) {
 
 function exportRaceCalendar() {
   const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DH Setup Tracker//Race Calendar//BG', 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Custom DH Tracker//Race Calendar//BG', 'CALSCALE:GREGORIAN'];
   const compact = date => date.replaceAll('-', '');
   const today = todayDate();
   for (const race of readWorkspace().races) {
@@ -273,11 +273,11 @@ function exportRaceCalendar() {
     }
   }
   if (lines.length === 4) {
-    notify('Няма предстоящи дати за експорт.');
+    notify(t('Няма предстоящи дати за експорт.'));
     return;
   }
   lines.push('END:VCALENDAR');
-  downloadFile(lines.map(foldCalendarLine).join('\r\n') + '\r\n', 'text/calendar;charset=utf-8', 'dh-състезания.ics');
+  downloadFile(lines.map(foldCalendarLine).join('\r\n') + '\r\n', 'text/calendar;charset=utf-8', t('dh-състезания.ics'));
 }
 
 function raceFormEntry(formElement) {
@@ -291,9 +291,9 @@ raceForm.addEventListener('submit', event => {
     const record = normalizeRace({ ...previous, ...raceFormEntry(raceForm), id: editingRace ?? crypto.randomUUID() });
     setJournalEntry('races', record);
     byId('race-editor').close();
-    notify('Състезанието е запазено.');
+    notify(t('Състезанието е запазено.'));
   } catch {
-    byId('race-error').textContent = 'Провери името, датите и дните за напомняне. Последният ден трябва да е на или след началната дата.';
+    byId('race-error').textContent = t('Провери името, датите и дните за напомняне. Последният ден трябва да е на или след началната дата.');
   }
 });
 
@@ -302,9 +302,9 @@ issueForm.addEventListener('submit', event => {
   try {
     setJournalEntry('issues', normalizeIssue({ ...raceFormEntry(issueForm), id: editingIssue ?? crypto.randomUUID() }));
     byId('issue-editor').close();
-    notify('Проблемът е запазен.');
+    notify(t('Проблемът е запазен.'));
   } catch {
-    byId('issue-error').textContent = 'Провери името на проблема, колелото и датата.';
+    byId('issue-error').textContent = t('Провери името на проблема, колелото и датата.');
   }
 });
 
@@ -318,9 +318,9 @@ journalRemove.addEventListener('close', () => {
         { ...record, raceId: '' } : record) : workspace.records,
       [collection]: workspace[collection].filter(item => item.id !== id),
     }));
-    notify('Записът е изтрит.');
+    notify(t('Записът е изтрит.'));
   } catch {
-    notify('Промяната не бе запазена.');
+    notify(t('Промяната не бе запазена.'));
   }
 });
 
@@ -354,18 +354,18 @@ function showDraft(draftRows, grid = false) {
     checkbox.type = 'checkbox';
     checkbox.name = 'include';
     checkbox.checked = true;
-    include.append(checkbox, node('span', 'Импортирай този запис'));
-    fields.append(node('legend', grid ? category.label + ' · ' + raceDateLabel(draft) : 'Състезание ' + (index + 1)), include,
+    include.append(checkbox, node('span', t('Импортирай този запис')));
+    fields.append(node('legend', grid ? category.label + ' · ' + raceDateLabel(draft) : t('Състезание ') + (index + 1)), include,
       importDraft('Име на състезанието', 'name', draft.name),
       importDraft('Локация', 'location', draft.location),
       importDraft('Начална дата', 'start', draft.start, 'date'),
       importDraft('Последен ден (по избор)', 'end', draft.end, 'date'),
       importDraft('Точно трасе', 'trail', ''));
     if (draft.preview) {
-      if (draft.mixed) fields.append(node('p', 'Клетките съдържат повече от една категория.', 'helper wide'));
+      if (draft.mixed) fields.append(node('p', t('Клетките съдържат повече от една категория.'), 'helper wide'));
       const preview = node('img', undefined, 'scan-preview wide');
       preview.src = draft.preview;
-      preview.alt = 'Клетките на състезанието от снимката';
+      preview.alt = t('Клетките на състезанието от снимката');
       fields.append(preview);
     }
     return fields;
@@ -387,9 +387,9 @@ function showDraft(draftRows, grid = false) {
       return label;
     }));
   byId('scan-status').textContent = cards.length ? grid ?
-    'Разпознати състезания: ' + cards.length + '. Избери категории. Сравни надписите с изрезките от снимката.' :
-    'Разпознати дати: ' + cards.length + '. Прегледай предложенията.' :
-    'Няма разпознати дати. Поправи текста или добави състезание ръчно.';
+    t('Разпознати състезания: ') + cards.length + t('. Избери категории. Сравни надписите с изрезките от снимката.') :
+    t('Разпознати дати: ') + cards.length + t('. Прегледай предложенията.') :
+    t('Няма разпознати дати. Поправи текста или добави състезание ръчно.');
   byId('scan-text').hidden = grid;
   byId('scan-text').open = !cards.length;
   filterScanDraft();
@@ -400,7 +400,7 @@ function filterScanDraft() {
   const cards = [...scanForm.querySelectorAll('.scan-entry')];
   for (const card of cards) card.hidden = scanGrid && !enabled.has(card.dataset.category);
   const chosen = cards.filter(card => !card.hidden && card.querySelector('[name=include]').checked).length;
-  byId('scan-count').textContent = cards.length ? 'Избрани за импорт: ' + chosen : '';
+  byId('scan-count').textContent = cards.length ? t('Избрани за импорт: ') + chosen : '';
   byId('save-scanned').disabled = scanning || !chosen;
 }
 
@@ -413,7 +413,7 @@ scanForm.addEventListener('submit', event => {
   event.preventDefault();
   const selectedDrafts = [...scanForm.querySelectorAll('.scan-entry')].filter(row => !row.hidden && row.querySelector('[name=include]').checked);
   if (!selectedDrafts.length) {
-    byId('scan-status').textContent = 'Избери поне едно състезание.';
+    byId('scan-status').textContent = t('Избери поне едно състезание.');
     return;
   }
   try {
@@ -439,9 +439,9 @@ scanForm.addEventListener('submit', event => {
       return { ...workspace, races: [...workspace.races, ...fresh] };
     });
     byId('scan-editor').close();
-    notify(count ? 'Добавени състезания: ' + count + '.' : 'Избраните състезания вече са запазени.');
+    notify(count ? t('Добавени състезания: ') + count + '.' : t('Избраните състезания вече са запазени.'));
   } catch {
-    byId('scan-status').textContent = 'Провери имената и датите на избраните състезания.';
+    byId('scan-status').textContent = t('Провери имената и датите на избраните състезания.');
   }
 });
 
@@ -486,7 +486,7 @@ async function scanPhoto(file) {
   if (!file || scanning) return;
   const status = byId('scan-status');
   if (file.size > 24_000_000) {
-    status.textContent = 'Снимката е твърде голяма. Избери файл до 24 MB.';
+    status.textContent = t('Снимката е твърде голяма. Избери файл до 24 MB.');
     return;
   }
   scanning = true;
@@ -500,7 +500,7 @@ async function scanPhoto(file) {
   byId('scan-file').disabled = true;
   byId('scan-parse').disabled = true;
   byId('save-scanned').disabled = true;
-  status.textContent = 'Подготвям разпознаването…';
+  status.textContent = t('Подготвям разпознаването…');
   let worker;
   try {
     const image = await preparePhoto(file);
@@ -511,7 +511,7 @@ async function scanPhoto(file) {
       corePath: new URL('./ocr-core.wasm.js', document.baseURI).href,
       langPath: new URL('./', document.baseURI).href,
       logger: message => {
-        if (message.status === 'recognizing text') status.textContent = 'Разпознавам текст… ' + Math.round(message.progress * 100) + '%';
+        if (message.status === 'recognizing text') status.textContent = t('Разпознавам текст… ') + Math.round(message.progress * 100) + '%';
       },
     });
     await worker.setParameters({ tessedit_pageseg_mode: ocr.PSM.SPARSE_TEXT });
@@ -524,7 +524,7 @@ async function scanPhoto(file) {
     byId('scan-raw').value = data.text;
     parseDraft();
   } catch {
-    status.textContent = 'Снимката не можа да се разпознае. Пробвай с по-четлив JPG или PNG, или въведи датите ръчно.';
+    status.textContent = t('Снимката не можа да се разпознае. Пробвай с по-четлив JPG или PNG, или въведи датите ръчно.');
   } finally {
     scanning = false;
     byId('scan-file').disabled = false;
@@ -563,3 +563,9 @@ window.addEventListener('journalchange', renderJournal);
 window.addEventListener('focus', renderJournal);
 byId('race-category').replaceChildren(...raceCategories.map(category => new Option(category.label, category.id)));
 renderJournal();
+try {
+  const previous = sessionStorage.getItem(viewAfterLanguageChange);
+  sessionStorage.removeItem(viewAfterLanguageChange);
+  const section = [...document.querySelectorAll('.sections button')].find(button => button.getAttribute('aria-controls') === previous);
+  if (section) selectView(section);
+} catch { /* Leave the default section visible if session storage is disabled. */ }

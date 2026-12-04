@@ -3,15 +3,15 @@
 const raceCategories = [
   { id: 'dh', label: 'DH', color: '#f20a0a', rgb: [249, 15, 15], radius: 102 },
   { id: 'dh-kids', label: 'DH Kids', color: '#ca39ed', rgb: [201, 49, 239], radius: 98 },
-  { id: 'enduro', label: 'Ендуро', color: '#1616e7', rgb: [25, 16, 236], radius: 110 },
+  { id: 'enduro', label: t('Ендуро'), color: '#1616e7', rgb: [25, 16, 236], radius: 110 },
   { id: 'pump-track', label: 'Pump Track', color: '#f4c92a', rgb: [244, 202, 25], radius: 72 },
   { id: 'dirt-jump', label: 'Dirt Jump', color: '#23e015', rgb: [29, 237, 21], radius: 100 },
-  { id: 'bmx', label: 'BMX парк', color: '#a15a46', rgb: [158, 89, 73], radius: 74 },
+  { id: 'bmx', label: t('BMX парк'), color: '#a15a46', rgb: [158, 89, 73], radius: 74 },
   { id: 'dh-balkan', label: 'DH Balkan Championship', color: '#b3d015', rgb: [179, 209, 15], radius: 69 },
-  { id: 'dh-regional', label: 'DH по Балканите', color: '#b9ebbe', rgb: [184, 232, 188], radius: 52 },
+  { id: 'dh-regional', label: t('DH по Балканите'), color: '#b9ebbe', rgb: [184, 232, 188], radius: 52 },
   { id: 'dh-rookies', label: 'DH Rookies Cup', color: '#8198cc', rgb: [130, 152, 202], radius: 65 },
   { id: 'dh-ixs', label: 'DH iXS European Cup', color: '#f9b9bf', rgb: [248, 185, 191], radius: 58 },
-  { id: '', label: 'Без категория', color: '#e3e5e3' },
+  { id: '', label: t('Без категория'), color: '#e3e5e3' },
 ];
 const categoryById = new Map(raceCategories.map(category => [category.id, category]));
 const numberedMonths = new RegExp('(?:^|[^\\p{L}])(' + monthWord + ')(?=[^\\p{L}]|$)', 'iu');
@@ -373,7 +373,7 @@ function cleanGridName(text) {
 async function readGridCalendar(canvas, worker, fallbackYear, onProgress = () => {}) {
   const candidates = findMonthGrids(canvas);
   if (!candidates.length) return { rows: [], months: 0 };
-  onProgress('Разчитам месеците и цветните клетки…');
+  onProgress(t('Разчитам месеците и цветните клетки…'));
   const headers = await readGridCrops(worker, candidates.map(grid => headerTextCrop(canvas, grid)));
   const digits = await readGridCrops(worker, candidates.map(grid => headerNumberCrop(canvas, grid)));
   const pixels = gridPixels(canvas);
@@ -383,7 +383,7 @@ async function readGridCalendar(canvas, worker, fallbackYear, onProgress = () =>
   }).filter(item => item.month && monthDays(item.grid, item.month, item.year, pixels).length);
   const grouped = groupColoredDays(canvas, grids);
   if (!grouped.length) return { rows: [], months: grids.length };
-  onProgress('Разчитам надписите върху цветните клетки…');
+  onProgress(t('Разчитам надписите върху цветните клетки…'));
   const crops = grouped.map(event => gridLabelCrops(canvas, event, pixels));
   const all = crops.flat();
   const names = [];

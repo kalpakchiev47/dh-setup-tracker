@@ -49,7 +49,7 @@ function offsetDate(iso, days) {
 }
 
 function dateLabel(iso) {
-  return new Intl.DateTimeFormat('bg-BG', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
+  return new Intl.DateTimeFormat(localeTag, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
 }
 
 function parseCalendarPhoto(raw, fallbackYear) {
@@ -82,7 +82,7 @@ function parseCalendarPhoto(raw, fallbackYear) {
       const before = i === 0 ? cleanRaceTitle(line.slice(0, found.from)) : '';
       const after = cleanRaceTitle(line.slice(found.to, usable[i + 1]?.from ?? line.length));
       const joined = [before, after].filter(Boolean).join(' ');
-      rows.push({ start: found.start, end: found.end, name: (joined || 'Състезание').slice(0, 100) });
+      rows.push({ start: found.start, end: found.end, name: (joined || t('Състезание')).slice(0, 100) });
       if (rows.length >= 80) return rows;
     }
   }
