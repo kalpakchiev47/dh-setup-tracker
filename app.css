@@ -123,8 +123,10 @@ tbody tr:last-child > * { border-bottom: 0; }
 #scan-text summary { cursor: pointer; font-weight: 700; min-height: 44px; padding-top: .55rem; }
 #scan-text button { margin-top: .5rem; }
 .scan-entry .check { display: inline-flex; cursor: pointer; align-items: center; }
-#scan-category-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); margin-bottom: .45rem; }
-.category-option { font-weight: 650; }
+#scan-category-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 135px),1fr)); gap: .15rem .5rem; margin-bottom: .45rem; }
+.form-body .category-option { display: flex; padding-inline: .2rem; font-weight: 650; }
+.category-option input { flex: 0 0 20px; width: 20px; min-height: 0; height: 20px; margin: 0; padding: 0; }
+.category-option span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .category-swatch { flex: 0 0 14px; height: 14px; border: 1px solid #252b25; background: #e3e5e3; }
 .category-swatch[data-color=dh] { background: #f20a0a; }
 .category-swatch[data-color=dh-kids] { background: #ca39ed; }

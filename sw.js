@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'dh-setup-shell:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v4';
+const cacheName = cachePrefix + 'v5';
 const ocrCache = cachePrefix + 'ocr-7';
 const home = new URL('./', scope).href;
 const index = new URL('./index.html', scope).pathname;
